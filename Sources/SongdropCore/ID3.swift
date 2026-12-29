@@ -1,10 +1,12 @@
 import Foundation
 
 /// Writes clean ID3v2.3 tags, the version every Spotify app and Windows can read.
-/// The audio itself is never changed.
 public enum ID3 {
-    public static func retag(_ file: Data, with tags: SongTags) -> Data {
-        var output = tag(for: tags)
+    private static let volumeName = "Songdrop volume"
+
+    /// Puts new tags on a file. `volume` notes how many steps the audio was turned up or down, so it can be undone.
+    public static func retag(_ file: Data, with tags: SongTags, volume: Int = 0) -> Data {
+        var output = tag(for: tags, volume: volume)
         output.append(audioOnly(file))
         return output
     }
@@ -31,7 +33,36 @@ public enum ID3 {
         return bytes.subdata(in: start..<end)
     }
 
-    static func tag(for tags: SongTags) -> Data {
+    /// How many steps Songdrop has turned this file up or down, here or in the browser.
+    public static func volume(in file: Data) -> Int {
+        let bytes = [UInt8](file.prefix(10))
+        guard bytes.count == 10, bytes.starts(with: Array("ID3".utf8)), bytes[3] == 3 || bytes[3] == 4 else { return 0 }
+        func size(_ data: [UInt8], _ at: Int, bits: Int) -> Int { (0..<4).reduce(0) { $0 << bits | Int(data[at + $1]) } }
+        let tag = [UInt8](file.dropFirst(10).prefix(size(bytes, 6, bits: 7)))
+        var at = 0
+        while at + 10 <= tag.count, tag[at] != 0 {
+            let length = size(tag, at + 4, bits: bytes[3] == 4 ? 7 : 8)
+            guard at + 10 + length <= tag.count else { break }
+            if tag[at..<(at + 4)].elementsEqual("TXXX".utf8), length > 1 {
+                let parts = String(decoding: tag[(at + 11)..<(at + 10 + length)], as: UTF8.self).split(separator: "\0")
+                if parts.count == 2, parts[0] == volumeName { return Int(parts[1]) ?? 0 }
+            }
+            at += 10 + length
+        }
+        return 0
+    }
+
+    /// Makes a tagged file one byte longer without changing what it says.
+    static func pad(_ file: Data) -> Data {
+        var file = Data(file)
+        guard file.starts(with: Data("ID3".utf8)), file.count > 10 else { return file }
+        let size = (6..<10).reduce(0) { $0 << 7 | Int(file[$1]) } + 1
+        for (index, shift) in zip(6..<10, [21, 14, 7, 0]) { file[index] = UInt8(size >> shift & 0x7F) }
+        file.insert(0, at: 10 + size - 1)
+        return file
+    }
+
+    static func tag(for tags: SongTags, volume: Int = 0) -> Data {
         var frames = Data()
         for (id, text) in [("TIT2", tags.title), ("TPE1", tags.artist), ("TALB", tags.album)] where !text.isEmpty {
             frames.append(frame(id, body: Data([0x01]) + utf16(text)))
@@ -44,6 +75,7 @@ public enum ID3 {
             body.append(cover)
             frames.append(frame("APIC", body: body))
         }
+        if volume != 0 { frames.append(frame("TXXX", body: Data([0x00]) + Data("\(volumeName)\0\(volume)".utf8))) }
         guard !frames.isEmpty else { return Data() }
         var header = Data("ID3".utf8)
         header.append(contentsOf: [0x03, 0x00, 0x00])

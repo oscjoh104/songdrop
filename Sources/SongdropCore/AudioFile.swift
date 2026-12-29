@@ -51,15 +51,19 @@ public enum AudioFile {
         return (tags.normalized, duration)
     }
 
-    /// Makes the one finished file that goes to every device. MP3 and AAC audio is kept as it is,
-    /// anything else becomes 256 kbps AAC. Returns the file extension used.
-    public static func finish(_ source: URL, tags: SongTags, in folder: URL) async throws -> URL {
+    /// Makes the one finished file that goes to every device. MP3 stays MP3 and AAC audio is kept as it is,
+    /// anything else becomes 256 kbps AAC. `gain` turns the song up or down by that many decibels:
+    /// an MP3 without converting it, other files by making the AAC again.
+    public static func finish(_ source: URL, tags: SongTags, gain: Double = 0, in folder: URL) async throws -> URL {
         var tags = tags.normalized
         tags.cover = tags.cover.flatMap { AudioFile.cover(from: $0) }
         let name = UUID().uuidString
         if source.pathExtension.lowercased() == "mp3" {
             let output = folder.appendingPathComponent(name + ".mp3")
-            try ID3.retag(Data(contentsOf: source), with: tags).write(to: output, options: .atomic)
+            let file = try Data(contentsOf: source)
+            let changed = MP3Volume.adjust(ID3.audioOnly(file), steps: MP3Volume.steps(for: gain))
+            try ID3.retag(changed?.audio ?? file, with: tags, volume: ID3.volume(in: file) + (changed?.steps ?? 0))
+                .write(to: output, options: .atomic)
             return output
         }
 
@@ -67,7 +71,13 @@ public enum AudioFile {
         let converted = folder.appendingPathComponent(name + "-converted.m4a")
         defer { try? FileManager.default.removeItem(at: converted) }
         let isPlainAAC = await isAAC(source) && ["m4a", "mp4"].contains(source.pathExtension.lowercased())
-        if !isPlainAAC {
+        if gain != 0 {
+            let louder = folder.appendingPathComponent(name + "-volume.caf")
+            defer { try? FileManager.default.removeItem(at: louder) }
+            try copy(source, to: louder, gain: gain)
+            try convertToAAC(louder, output: converted)
+            input = converted
+        } else if !isPlainAAC {
             try convertToAAC(source, output: converted)
             input = converted
         }
@@ -80,10 +90,40 @@ public enum AudioFile {
         return output
     }
 
+    /// Makes a finished file slightly longer. The iPhone and iPad shortcut spots changed songs by their size.
+    static func pad(_ url: URL) throws {
+        let file = try Data(contentsOf: url)
+        let longer = url.pathExtension.lowercased() == "mp3" ? ID3.pad(file) : file + Data([0, 0, 0, 8]) + Data("free".utf8)
+        try longer.write(to: url, options: .atomic)
+    }
+
+    private static func copy(_ source: URL, to output: URL, gain: Double) throws {
+        let input = try AVAudioFile(forReading: source)
+        let format = input.processingFormat
+        let file = try AVAudioFile(forWriting: output, settings: format.settings, commonFormat: format.commonFormat, interleaved: format.isInterleaved)
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 65536) else { throw SongError.unreadable }
+        let factor = Float(pow(10, gain / 20))
+        while input.framePosition < input.length {
+            try input.read(into: buffer)
+            guard buffer.frameLength > 0, let data = buffer.floatChannelData else { break }
+            for channel in 0..<Int(format.channelCount) {
+                for index in 0..<Int(buffer.frameLength) { data[channel][index] *= factor }
+            }
+            try file.write(from: buffer)
+        }
+    }
+
     /// Turns any image into a square-friendly JPEG that isn't larger than Spotify needs.
     public static func cover(from data: Data, maxPixels: Int = 1000) -> Data? {
-        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        if CGImageSourceGetType(source) == UTType.jpeg.identifier as CFString,
+           let details = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+           let width = details[kCGImagePropertyPixelWidth] as? Int, let height = details[kCGImagePropertyPixelHeight] as? Int,
+           max(width, height) <= maxPixels, details[kCGImagePropertyOrientation] as? Int ?? 1 == 1,
+           details[kCGImagePropertyColorModel] as? String == kCGImagePropertyColorModelRGB as String {
+            return data // Already right, and making it again would cost a little quality each time.
+        }
+        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
                 kCGImageSourceCreateThumbnailFromImageAlways: true,
                 kCGImageSourceCreateThumbnailWithTransform: true,
                 kCGImageSourceThumbnailMaxPixelSize: maxPixels,
