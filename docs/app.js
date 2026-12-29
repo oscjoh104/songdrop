@@ -41,7 +41,7 @@ function plan(devices, chosen) {
   if (pc && !many) {
     parts.push({ title: "On your PC", intro: "With just a PC you don’t need Songdrop. Spotify can read your songs from a folder.", steps: [
       "Put your songs in one folder, for example **My songs** inside **Music**. MP3 files work best.",
-      "Right-click a song, choose **Properties**, then **Details**, and fill in the title, artist and album.",
+      "If the title, artist or cover is missing, fill it in with **Fix your songs** below.",
       "In Spotify, open **Settings** and turn on **Show Local Files**. Click **Add a source** and choose your folder.",
       "Find your songs in **Your Library**, under **Local Files**.",
     ] });
@@ -82,6 +82,19 @@ function plan(devices, chosen) {
     });
   }
 
+  const fix = [];
+  if (mac) fix.push("On your Mac, double-click the song in Songdrop. To take an edit back, choose **Edit**, then **Undo**, or open the song again and choose **Original details**.");
+  if (mobile.length) fix.push(`On your ${mobileNames}, tap the button above, then **Open Spotify’s folder**. Choose **Spotify** under **${onMy}** to see every song that’s in there.`);
+  if (mobile.length) fix.push(`Tap a song to change it. Then tap **Save song**, **Save to Files**, and choose ${mac ? "**Songdrop**, then **Add songs here**, in iCloud Drive. Your Mac sends the new version to your devices" : many ? "**Songdrop**, then **Songs**, in iCloud Drive. If it asks, choose **Replace**" : "**Spotify** again. If it asks, choose **Replace**"}.`);
+  if (pc) fix.push(`On your PC, open the folder with the songs from the same page. Move the saved songs from your downloads to ${mac ? `**Songdrop**, then **Add songs here**, in ${service}` : many ? "**Songdrop**, then **Songs**, in iCloud Drive, and choose **Replace**" : "your folder, and choose **Replace**"}.`);
+  const fixing = devices.length && {
+    title: "Fix a song",
+    intro: "Change the title, artist, album or cover, or even out the volume. The page works in the browser on every device, and your songs aren’t uploaded.",
+    downloads: [{ text: "Fix your songs", href: `fix.html?devices=${devices.join(",")}`, other: true }],
+    steps: fix,
+  };
+  if (fixing && !mac && !many) parts.push(fixing);
+
   if (mac || many) {
     const steps = [];
     if (mac) {
@@ -89,12 +102,12 @@ function plan(devices, chosen) {
       if (pc) steps.push(`On your PC, put songs in **Songdrop**, then **Add songs here**, in ${service}. Your Mac picks them up.`);
       if (mobile.length) steps.push(`On your ${mobileNames}, tap **Share**, then **Save to Files**. Choose **Songdrop**, then **Add songs here**, in iCloud Drive.`);
     } else {
-      steps.push("Use MP3 or M4A files that have a title and artist." + (pc ? " On your PC, right-click a song, choose **Properties**, then **Details**, to fill them in." : ""));
+      steps.push("Use MP3 or M4A files that have a title and artist. **Fix your songs** below fills in what’s missing.");
       steps.push("Save them in **Songdrop**, then **Songs**, in iCloud Drive." + (mobile.length ? ` On your ${mobileNames}, use **Share**, then **Save to Files**.` : ""));
     }
     steps.push("In Spotify on one device, open **Local Files** and add the song to a playlist." + (many ? " Spotify syncs the playlist to the others." : ""));
     if (mobile.length) steps.push(`Open Spotify on your ${mobileNames}. The shortcut copies the song in, and you can play it from the playlist.`);
-    parts.push({ title: "Add a song", steps });
+    parts.push({ title: "Add a song", steps }, fixing);
 
     const fixes = [];
     if (mobile.length) {
@@ -151,7 +164,7 @@ function render() {
       for (const d of part.downloads) row.append(Object.assign(document.createElement("a"), { className: d.other ? "button other" : "button", href: d.href, textContent: d.text }));
       content.append(row);
     }
-    const list = document.createElement(part.steps ? "ol" : "ul");
+    const list = document.createElement(part.steps && part.title !== "Fix a song" ? "ol" : "ul");
     for (const step of part.steps || part.fixes) {
       const item = document.createElement("li");
       item.append(rich(step));
@@ -161,6 +174,7 @@ function render() {
     guide.append(section);
   }
 
+  document.getElementById("fix").href = `fix.html?devices=${devices.join(",")}`;
   const query = new URLSearchParams({ devices: devices.join(",") });
   if (asks) query.set("sync", sync);
   history.replaceState(null, "", "?" + query.toString().replaceAll("%2C", ","));

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fix songs: Songdrop</title>
+<meta name="description" content="See the songs in Spotify's folder on your phone, fix their title, artist and cover, and even out the volume. Your songs never leave your device.">
+<meta name="theme-color" content="#dfe7f8">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preload" href="fonts/schibsted-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="fix.css">
+</head>
+<body class="fix">
+<header class="top">
+  <p class="home"><a href="./" id="home">Songdrop setup</a></p>
+  <h1>Fix your songs</h1>
+  <p class="lead">See what’s in Spotify’s folder, correct the title, artist and cover, and even out the volume. Your songs stay on this device.</p>
+  <div class="open">
+    <label class="button" id="folderButton"><input type="file" id="folder" webkitdirectory multiple><span id="folderText">Open Spotify’s folder</span></label>
+    <label class="button other"><input type="file" id="files" accept=".mp3,.m4a,.mp4,audio/mpeg,audio/mp4,audio/x-m4a" multiple><span>Choose songs</span></label>
+  </div>
+  <p class="hint" id="hint"></p>
+</header>
+
+<main>
+  <noscript><p class="plain">This page needs JavaScript, because the songs are changed right here on your device.</p></noscript>
+  <p class="notice" id="notice" role="status" hidden></p>
+  <section id="library" hidden aria-labelledby="count">
+    <div class="bar">
+      <h2 id="count"></h2>
+      <input type="search" id="search" placeholder="Search songs" aria-label="Search songs">
+      <button type="button" class="plainButton" id="evenAll">Even out all volumes</button>
+    </div>
+    <ul class="songs" id="songs"></ul>
+    <p class="none" id="none" hidden>No songs match your search.</p>
+  </section>
+</main>
+
+<div class="tray" id="tray" hidden>
+  <p id="trayText"></p>
+  <button type="button" class="plainButton" id="undo">Undo</button>
+  <button type="button" class="plainButton" id="redo">Redo</button>
+  <button type="button" class="button" id="save"></button>
+</div>
+
+<dialog id="editor" aria-labelledby="editorTitle">
+  <form method="dialog" id="form">
+    <h2 id="editorTitle">Edit song</h2>
+    <p class="file" id="fileName"></p>
+    <div class="fields">
+      <div class="art">
+        <div class="cover big" id="cover"></div>
+        <label class="plainButton"><input type="file" id="coverFile" accept="image/*"><span id="coverText">Choose cover</span></label>
+      </div>
+      <div class="texts">
+        <label>Title<input type="text" id="title" autocomplete="off" required></label>
+        <label>Artist<input type="text" id="artist" autocomplete="off" required></label>
+        <label>Album<input type="text" id="album" autocomplete="off"></label>
+      </div>
+    </div>
+    <div class="volume">
+      <label class="check"><input type="checkbox" id="even"><span>Even out the volume</span></label>
+      <p id="volumeText" role="status"></p>
+      <audio id="player" controls preload="none"></audio>
+    </div>
+    <p class="warn" id="warn" hidden>If this song is already in a playlist, add it there again after saving.</p>
+    <div class="actions">
+      <button type="button" class="plainButton" id="original">Back to original</button>
+      <button type="button" class="plainButton" id="cancel">Cancel</button>
+      <button type="submit" class="button" id="done">Done</button>
+    </div>
+  </form>
+</dialog>
+
+<footer>
+  <p>Nothing is uploaded. This page works with MP3 and M4A files. Add WAV, AIFF, FLAC and Apple Lossless files with <a href="./">Songdrop on a Mac</a>, which converts them.</p>
+</footer>
+<script src="songfile.js"></script>
+<script src="fix.js"></script>
+</body>
+</html>

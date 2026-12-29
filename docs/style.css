@@ -24,6 +24,8 @@ fieldset { border: 0; padding: 0; min-width: 0; }
 .top, .picker { background: var(--wall); padding-inline: max(var(--gutter), calc((100vw - var(--measure)) / 2)); }
 .top { padding-top: clamp(2.5rem, 7vw, 5.5rem); }
 h1 { font-weight: 800; font-size: clamp(2.5rem, 7.2vw, 5.25rem); line-height: .98; letter-spacing: -.038em; max-width: 13em; text-wrap: balance; }
+.already { margin-top: 1rem; max-width: 40em; color: var(--soft); }
+.already a { font-weight: 600; }
 .lead { margin-top: 1.25rem; max-width: 36em; font-size: clamp(1.0625rem, 1.6vw, 1.25rem); color: var(--soft); }
 
 /* Picker */
