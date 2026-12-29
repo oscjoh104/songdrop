@@ -16,7 +16,7 @@ wait $intel
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 lipo -create "$(build arm64 --show-bin-path)/Songdrop" "$(build x86_64 --show-bin-path)/Songdrop" -output "$app/Contents/MacOS/Songdrop"
-strip -S -x "$app/Contents/MacOS/Songdrop"
+xcrun strip -S -x "$app/Contents/MacOS/Songdrop"
 cp scripts/Info.plist "$app/Contents/Info.plist"
 swift scripts/make_icon.swift "$work/Songdrop.iconset"
 iconutil -c icns "$work/Songdrop.iconset" -o "$app/Contents/Resources/Songdrop.icns"
