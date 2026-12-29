@@ -9,11 +9,19 @@ Add your own song once and play it in Spotify on your Mac, Windows PC, iPhone an
 1. You add a song on any device: drop it on the Mac app, or save it in the shared `Songdrop/Add songs here` folder.
 2. The Mac app checks the title, artist, album and cover. Songs without a title or artist wait until you fill them in.
 3. The app makes one finished file and copies it to `Songdrop/Songs`. Every device gets exactly the same file, because Spotify matches local songs in playlists by artist, album, title and length.
-4. Spotify on the Mac and PC reads the songs from a folder. On iPhone and iPad, a shortcut copies new songs into Spotify's own folder whenever you open Spotify.
+4. Spotify on the Mac and PC reads the songs from a folder. On iPhone and iPad, a shortcut copies new and edited songs into Spotify's own folder whenever you open Spotify.
 
 You choose between **iCloud Drive**, **OneDrive** and **Google Drive** in the app. iPhone and iPad always get songs through iCloud Drive, so with the other two the app keeps a second copy there.
 
 The Mac has to be on for songs added on other devices to be checked and sent out.
+
+## Edit songs
+
+**In the browser, on any device:** [Fix your songs](https://oscjoh104.github.io/songdrop/fix.html) opens MP3 and M4A files, or all of Spotify's folder on an iPhone or iPad, so you can see what's in there. You can change the title, artist, album and cover, even out the volume of MP3s, and undo and redo. The songs are changed on your device and never uploaded.
+
+**On the Mac:** double-click a song. Undo and Redo are in the Edit menu, and Original details brings back what the song had before its first edit, even after a restart.
+
+**From the phone back to the Mac:** save an edited song in `Songdrop/Add songs here` with the same file name. The app sees that it's an edit of a song it has, and updates it on every device.
 
 ## Set up
 
@@ -41,7 +49,8 @@ The [website](https://oscjoh104.github.io/songdrop/) shows only the steps for th
 
 ## Good to know
 
-- MP3 and AAC audio is kept as it is. WAV, AIFF, FLAC and Apple Lossless are converted to 256 kbps AAC. OGG files aren't supported.
+- New songs are brought to about the same loudness as Spotify's own (−14 LUFS). Quiet songs are only turned up as far as they can go without distorting. You can turn this off for one song or for all new ones.
+- MP3s are never converted. Their volume is changed in steps of 1.5 decibels that can be undone exactly. Other files are converted to 256 kbps AAC, except AAC files that don't need a volume change. The app keeps a copy of those at their own volume. OGG files aren't supported.
 - Finished files keep only title, artist, album and cover. Songs that arrive through the shared folder have their original kept in `~/Library/Application Support/Songdrop/Originals`.
 - When you change a song's title, artist or album, add it to your playlists again.
 - Removing a song from Songdrop doesn't delete the copy in Spotify's folder on iPhone and iPad.
@@ -65,7 +74,7 @@ To try the app without touching your real files, start it with `SONGDROP_HOME` s
 | `Sources/SongdropCore` | Tags, conversion, the library and syncing |
 | `Sources/Songdrop` | The Mac app |
 | `shortcut` | The iPhone and iPad shortcut |
-| `docs` | The website |
-| `Tests` | Tests for the core |
+| `docs` | The website. `songfile.js` reads and writes songs in the browser |
+| `Tests` | Tests for the core, and for the browser giving the same files as the Mac app |
 
 Songdrop isn't made by or connected to Spotify.
