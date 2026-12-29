@@ -36,6 +36,7 @@ struct DevicesView: View {
                     Button("Show in Finder") { NSWorkspace.shared.open(model.library.songsFolder) }
                 }
                 Toggle("Open Songdrop when I log in", isOn: Binding(get: { model.opensAtLogin }, set: model.setOpensAtLogin))
+                Toggle("Even out the volume of new songs", isOn: Binding(get: { model.evensOutNewSongs }, set: model.setEvensOutNewSongs))
             }
 
             Section("Windows PC") {
@@ -54,6 +55,9 @@ struct DevicesView: View {
                     "In the Shortcuts app, open the Songdrop shortcut, tap Edit, then Automation. Choose App, then Spotify and Is Opened. On iOS 26 or earlier, use the Automation tab instead and choose Run Immediately.",
                 ])
                 Text("To add a song from the phone, tap Share, then Save to Files, and pick Songdrop, then \(SyncFolder.inboxName).").foregroundStyle(.secondary)
+                LabeledContent("Edit songs or see what's in Spotify's folder") {
+                    Link("Open Fix your songs", destination: URL(string: "https://oscjoh104.github.io/songdrop/fix.html")!)
+                }
             }
         }
         .formStyle(.grouped)

@@ -6,6 +6,8 @@ import SwiftUI
 /// The person's home folder. Tests point SONGDROP_HOME at a made-up one, so real files stay untouched.
 let homeFolder = ProcessInfo.processInfo.environment["SONGDROP_HOME"].map { URL(fileURLWithPath: $0, isDirectory: true) }
     ?? FileManager.default.homeDirectoryForCurrentUser
+/// Tests get their own settings too.
+@MainActor private let settings = ProcessInfo.processInfo.environment["SONGDROP_HOME"] == nil ? UserDefaults.standard : UserDefaults(suiteName: "songdrop-test")!
 
 @MainActor
 final class AppModel: ObservableObject {
@@ -16,9 +18,11 @@ final class AppModel: ObservableObject {
     @Published var message: String?
     @Published private(set) var service: SyncService?
     @Published private(set) var opensAtLogin = SMAppService.mainApp.status == .enabled
+    @Published private(set) var evensOutNewSongs = settings.object(forKey: "evensOutNewSongs") as? Bool ?? true
 
     let library: Library
     private var isSyncing = false
+    private var lastChange: Task<Void, Never>?
     private var timer: Task<Void, Never>?
 
     init() {
@@ -33,8 +37,9 @@ final class AppModel: ObservableObject {
             alert.runModal()
             exit(1)
         }
-        service = UserDefaults.standard.string(forKey: "service").flatMap(SyncService.init)
+        service = settings.string(forKey: "service").flatMap(SyncService.init)
         timer = Task { [weak self] in
+            if let self { await library.setEvensOutNewSongs(evensOutNewSongs) }
             while !Task.isCancelled {
                 await self?.sync()
                 try? await Task.sleep(for: .seconds(5))
@@ -56,7 +61,7 @@ final class AppModel: ObservableObject {
 
     func choose(_ service: SyncService) {
         self.service = service
-        UserDefaults.standard.set(service.rawValue, forKey: "service")
+        settings.set(service.rawValue, forKey: "service")
         Task { await sync() }
     }
 
@@ -83,13 +88,18 @@ final class AppModel: ObservableObject {
         if problems != folderProblems { folderProblems = problems }
     }
 
-    /// Puts the iPhone and iPad shortcuts where the Files app can open them.
+    /// Puts the iPhone and iPad shortcuts where the Files app can open them, and replaces them once per version of the app.
     private func copyShortcuts(to folder: SyncFolder) {
+        let version = Bundle.main.infoDictionary?["CFBundleVersion"] as? String
+        let isNewVersion = version != settings.string(forKey: "shortcutsVersion")
+        var isCopied = true
         for name in ["Songdrop iPhone", "Songdrop iPad"] {
             guard let source = Bundle.main.url(forResource: name, withExtension: "shortcut") else { continue }
             let target = folder.base.appendingPathComponent("\(name).shortcut")
-            if !FileManager.default.fileExists(atPath: target.path) { try? FileManager.default.copyItem(at: source, to: target) }
+            guard isNewVersion || !FileManager.default.fileExists(atPath: target.path) else { continue }
+            do { try Data(contentsOf: source).write(to: target, options: .atomic) } catch { isCopied = false }
         }
+        if isNewVersion, isCopied { settings.set(version, forKey: "shortcutsVersion") }
     }
 
     // MARK: Songs
@@ -116,12 +126,16 @@ final class AppModel: ObservableObject {
         if panel.runModal() == .OK { add(panel.urls) }
     }
 
-    func save(_ id: UUID, tags: SongTags) async -> String? {
+    func save(_ id: UUID, details: SongDetails, undo: UndoManager?) async -> String? {
+        await lastChange?.value
         do {
             if state.pending.contains(where: { $0.id == id }) {
-                try await library.complete(id, tags: tags)
+                try await library.complete(id, tags: details.tags, evenVolume: details.evenVolume)
             } else {
-                try await library.update(id, tags: tags)
+                let before = await library.details(for: id)
+                guard before != details else { return nil }
+                try await library.update(id, tags: details.tags, evenVolume: details.evenVolume)
+                if let before { allowUndo(id, before: before, after: details, undo) }
             }
             state = await library.state
             Task { await sync() }
@@ -129,6 +143,22 @@ final class AppModel: ObservableObject {
         } catch {
             return error.localizedDescription
         }
+    }
+
+    /// Undoing puts back the details from before, and makes the edit available to redo.
+    private func allowUndo(_ id: UUID, before: SongDetails, after: SongDetails, _ undo: UndoManager?) {
+        undo?.registerUndo(withTarget: self) { model in
+            model.allowUndo(id, before: after, after: before, undo)
+            let earlier = model.lastChange
+            model.lastChange = Task {
+                await earlier?.value
+                guard model.state.songs.contains(where: { $0.id == id }) else { model.message = "That song was removed, so its edit can't be undone."; return }
+                do { try await model.library.update(id, tags: before.tags, evenVolume: before.evenVolume) } catch { model.message = error.localizedDescription }
+                model.state = await model.library.state
+                Task { await model.sync() }
+            }
+        }
+        undo?.setActionName("Edit Song")
     }
 
     func remove(_ id: UUID) {
@@ -168,6 +198,12 @@ final class AppModel: ObservableObject {
             message = "Couldn't change this setting: \(error.localizedDescription)"
         }
         opensAtLogin = SMAppService.mainApp.status == .enabled
+    }
+
+    func setEvensOutNewSongs(_ on: Bool) {
+        evensOutNewSongs = on
+        settings.set(on, forKey: "evensOutNewSongs")
+        Task { await library.setEvensOutNewSongs(on) }
     }
 
     var status: String {

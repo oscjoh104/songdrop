@@ -3,6 +3,7 @@ import SwiftUI
 
 struct SongsView: View {
     @EnvironmentObject var model: AppModel
+    @Environment(\.undoManager) private var undoManager
     @ViewState private var search = ""
     @ViewState private var editing: EditTarget?
     @ViewState private var removing: Song?
@@ -47,7 +48,7 @@ struct SongsView: View {
             Button { model.pickSongs() } label: { Label("Add songs", systemImage: "plus") }.help("Add songs")
         }
         .navigationTitle("Songs")
-        .sheet(item: $editing) { EditView(target: $0) }
+        .sheet(item: $editing) { EditView(target: $0, undoManager: undoManager) }
         .confirmationDialog("Remove “\(removing?.title ?? "")”?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } })) {
             Button("Remove", role: .destructive) { if let removing { model.remove(removing.id) } }
         } message: {
@@ -168,14 +169,28 @@ struct EditView: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
     let target: EditTarget
+    /// The main window's, because the sheet's own one goes away with it.
+    let undoManager: UndoManager?
     @ViewState private var tags = SongTags()
+    @ViewState private var evenVolume = false
     @ViewState private var original = SongTags()
+    /// The details from before the first edit.
+    @ViewState private var first: SongTags?
     @ViewState private var isLoaded = false
     @ViewState private var isSaving = false
     @ViewState private var problem: String?
 
     private var changesIdentity: Bool {
         target.isReleased && (tags.title != original.title || tags.artist != original.artist || tags.album != original.album)
+    }
+
+    private var volumeText: String {
+        guard target.isReleased, let song = model.state.songs.first(where: { $0.id == target.id }), song.evenVolume == evenVolume, evenVolume else {
+            return "Makes it as loud as the other songs."
+        }
+        let change = song.volume ?? 0
+        guard abs(change) >= 0.05 else { return "It's already as loud as the other songs." }
+        return "Turned \(change > 0 ? "up" : "down") \(abs(change).formatted(.number.precision(.fractionLength(0...1)))) decibels."
     }
 
     var body: some View {
@@ -191,15 +206,21 @@ struct EditView: View {
                     TextField("Title", text: $tags.title)
                     TextField("Artist", text: $tags.artist)
                     TextField("Album", text: $tags.album)
+                    Toggle(isOn: $evenVolume) {
+                        Text("Even out the volume")
+                        Text(volumeText)
+                    }
+                    .padding(.top, 6)
                 }
                 .frame(width: 300)
             }
             if changesIdentity {
-                Label("If this song is already in a playlist, it may turn grey there. Add it to the playlist again after saving.", systemImage: "exclamationmark.triangle")
+                Label("If this song is already in a playlist, add it there again after saving. Spotify sees it as a new song.", systemImage: "exclamationmark.triangle")
                     .font(.callout).foregroundStyle(.secondary).frame(maxWidth: 456, alignment: .leading)
             }
             if let problem { Text(problem).font(.callout).foregroundStyle(.red).frame(maxWidth: 456, alignment: .leading) }
             HStack {
+                if let first { Button("Original details") { tags = first }.disabled(tags == first) }
                 Spacer()
                 Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
                 Button(target.isReleased ? "Save" : "Save and sync", action: save)
@@ -208,9 +229,11 @@ struct EditView: View {
         }
         .padding(20)
         .task {
-            guard let loaded = await model.library.tags(for: target.id) else { problem = "This song's file can't be read."; return }
-            tags = loaded
-            original = loaded
+            guard let loaded = await model.library.details(for: target.id) else { problem = "This song's file can't be read."; return }
+            tags = loaded.tags
+            original = loaded.tags
+            evenVolume = loaded.evenVolume
+            first = await model.library.firstDetails(for: target.id)
             isLoaded = true
         }
     }
@@ -218,7 +241,7 @@ struct EditView: View {
     private func save() {
         isSaving = true
         Task {
-            problem = await model.save(target.id, tags: tags)
+            problem = await model.save(target.id, details: SongDetails(tags: tags, evenVolume: evenVolume), undo: undoManager)
             isSaving = false
             if problem == nil { dismiss() }
         }
