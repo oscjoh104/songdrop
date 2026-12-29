@@ -19,7 +19,7 @@ The Mac has to be on for songs added on other devices to be checked and sent out
 
 **In the browser, on any device:** [Fix your songs](https://oscjoh104.github.io/songdrop/fix.html) opens MP3 and M4A files, or all of Spotify's folder on an iPhone or iPad, so you can see what's in there. You can change the title, artist, album and cover, even out the volume of MP3s, and undo and redo. The songs are changed on your device and never uploaded.
 
-**On the Mac:** double-click a song. Undo and Redo are in the Edit menu, and Original details brings back what the song had before its first edit, even after a restart.
+**On the Mac:** click the pencil next to a song, or double-click it. Undo and Redo are in the Edit menu, and Original details brings back what the song had before its first edit, even after a restart.
 
 **From the phone back to the Mac:** save an edited song in `Songdrop/Add songs here` with the same file name. The app sees that it's an edit of a song it has, and updates it on every device.
 
@@ -32,20 +32,22 @@ The [website](https://oscjoh104.github.io/songdrop/) shows only the steps for th
 1. Download [Songdrop.zip](https://github.com/oscjoh104/songdrop/releases/latest/download/Songdrop.zip), open it and move Songdrop to your Applications folder.
 2. Open Songdrop. macOS stops it the first time, because the app isn't registered with Apple. Open System Settings, then Privacy & Security, scroll down to Security and choose Open Anyway.
 3. Choose iCloud Drive, OneDrive or Google Drive.
-4. In Spotify, open Settings and turn on Show Local Files. Click Add a source and choose the Songdrop folder inside Music.
+4. Click Add to Spotify. Songdrop copies the path of its folder, opens Spotify and shows the steps on top: open Settings, turn on Show Local Files, click Add a source and paste the path with Shift ⌘ G and ⌘ V.
 
 **Windows PC**
 
 1. Install the sync app you chose and sign in with the same account as on the Mac.
-2. In File Explorer, right-click the Songdrop folder and choose Always keep on this device. In Google Drive, choose Offline access, then Available offline.
-3. In Spotify, open Settings and turn on Show Local Files. Click Add a source and choose Songdrop, then Songs.
+2. In File Explorer, open the Songdrop folder. Right-click Songs and choose Always keep on this device. In Google Drive, choose Offline access, then Available offline.
+3. Open Songs. Right-click the address bar at the top and choose Copy address.
+4. In Spotify, open Settings and turn on Show Local Files. Click Add a source, paste into the Folder box and click Select Folder.
 
 **iPhone and iPad**
 
-1. In Spotify, open Settings and privacy, then Apps and devices, and turn on Local audio files.
-2. In the Files app, open iCloud Drive, then Songdrop. Tap Songdrop iPhone or Songdrop iPad to add the shortcut.
-3. Choose the three folders it asks for: Spotify under On My iPhone or On My iPad, then Songdrop and Songs in iCloud Drive, then the Spotify folder again.
-4. In Shortcuts, open the Songdrop shortcut, tap Edit, then Automation. Choose App, then Spotify and Is Opened. On iOS 26 or earlier, use the Automation tab and choose Run Immediately.
+1. In Songdrop on the Mac, open Setup and point the iPhone or iPad camera at the code. The steps open there.
+2. In Spotify, open Settings and privacy, then Apps and devices, and turn on Local audio files.
+3. Download the shortcut, open it and tap Add Shortcut. It's also in the Songdrop folder in iCloud Drive.
+4. Choose the two folders it asks for: Spotify under On My iPhone or On My iPad, then Songdrop and Songs in iCloud Drive.
+5. In Shortcuts, open the Songdrop shortcut, tap Edit, then Automation. Choose App, then Spotify and Is Opened. On iOS 26 or earlier, use the Automation tab and choose Run Immediately.
 
 ## Good to know
 
