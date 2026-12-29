@@ -1,9 +1,10 @@
 """Builds the Songdrop shortcut for iPhone and iPad.
 
 It copies songs from iCloud Drive/Songdrop/Songs into Spotify's own folder, skipping
-those already there. A song with the same name but another size was edited, so it's replaced. The folders are picked when the shortcut is added, because only
-the device itself can give access to them. iPhone and iPad get separate shortcuts, since
-shortcuts sync between devices but each one has its own Spotify folder.
+those already there. A song with the same name but another size was edited, so it's
+replaced. The two folders are picked when the shortcut is added, because only the device
+itself can give access to them. iPhone and iPad get separate shortcuts, since shortcuts
+sync between devices but each one has its own Spotify folder.
 """
 import plistlib
 import sys
@@ -43,7 +44,7 @@ def text(template, *values):
 
 
 def build():
-    there_size, song_size = new_id(), new_id()
+    spotify, there_size, song_size = new_id(), new_id(), new_id()
     there, there_loop, there_end, joined, known = (new_id() for _ in range(5))
     songs, songs_loop, name, check, count, notify = (new_id() for _ in range(6))
 
@@ -57,7 +58,9 @@ def build():
 
     actions = [
         action("comment", WFCommentActionText="Songdrop: copies new and edited songs from iCloud Drive into Spotify's folder on this device."),
-        action("file.getfoldercontents", UUID=there),
+        # Path "/" gives back the chosen folder itself, so it's asked for once and used for reading and saving.
+        action("documentpicker.open", UUID=spotify, WFGetFilePath="/", WFGetFolderContents=False),
+        action("file.getfoldercontents", UUID=there, WFFolder=attach(output(spotify, "File"))),
         action("repeat.each", GroupingIdentifier=there_loop, WFControlFlowMode=0, WFInput=attach(output(there, "Folder Contents"))),
         size(there_size),
         action("gettext", WFTextActionText=name_and_size(there_size)),
@@ -72,7 +75,8 @@ def build():
         action("conditional", GroupingIdentifier=check, WFControlFlowMode=0, WFCondition=999,
                WFInput={"Type": "Variable", "Variable": attach(output(known, "Text"))},
                WFConditionalActionString=text(OBJ, output(name, "Text"))),
-        action("documentpicker.save", WFInput=attach(variable("Repeat Item")), WFAskWhereToSave=False, WFSaveFileOverwrite=True),
+        action("documentpicker.save", WFInput=attach(variable("Repeat Item")), WFFolder=attach(output(spotify, "File")),
+               WFAskWhereToSave=False, WFSaveFileOverwrite=True),
         action("appendvariable", WFVariableName="Added", WFInput=attach(variable("Repeat Item"))),
         action("conditional", GroupingIdentifier=check, WFControlFlowMode=2),
         action("repeat.each", GroupingIdentifier=songs_loop, WFControlFlowMode=2),
@@ -83,14 +87,11 @@ def build():
                WFNotificationActionBody=text(f"Songs copied to Spotify: {OBJ}", output(count, "Count"))),
         action("conditional", GroupingIdentifier=notify, WFControlFlowMode=2),
     ]
+    songs_index = next(i for i, a in enumerate(actions) if a["WFWorkflowActionParameters"].get("UUID") == songs)
     questions = [
-        (1, "Choose the Spotify folder in On My iPhone or On My iPad."),
-        (8, "Choose Songdrop, then Songs, in iCloud Drive."),
-        (13, "Change this from Shortcuts to the Spotify folder. New songs are saved there."),
+        (1, "WFFile", "Choose the Spotify folder in On My iPhone or On My iPad."),
+        (songs_index, "WFFolder", "Choose Songdrop, then Songs, in iCloud Drive."),
     ]
-    assert actions[1]["WFWorkflowActionIdentifier"].endswith("getfoldercontents")
-    assert actions[8]["WFWorkflowActionIdentifier"].endswith("getfoldercontents")
-    assert actions[13]["WFWorkflowActionIdentifier"].endswith("documentpicker.save")
     return {
         "WFWorkflowActions": actions,
         "WFWorkflowClientVersion": "2607.0.5",
@@ -99,8 +100,8 @@ def build():
         "WFWorkflowHasOutputFallback": False,
         "WFWorkflowIcon": {"WFWorkflowIconGlyphNumber": 59511, "WFWorkflowIconStartColor": 4282601983},
         "WFWorkflowImportQuestions": [
-            {"ActionIndex": index, "Category": "Parameter", "ParameterKey": "WFFolder", "Text": question, "DefaultValue": ""}
-            for index, question in questions
+            {"ActionIndex": index, "Category": "Parameter", "ParameterKey": key, "Text": question, "DefaultValue": ""}
+            for index, key, question in questions
         ],
         "WFWorkflowInputContentItemClasses": [],
         "WFWorkflowOutputContentItemClasses": [],
