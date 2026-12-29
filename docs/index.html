@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Songdrop: your own songs in Spotify on every device</title>
+<meta name="description" content="Add your own song once and play it in Spotify on your Mac, PC, iPhone and iPad. Pick your devices to get the downloads and steps you need.">
+<meta property="og:title" content="Songdrop">
+<meta property="og:description" content="Add your own song once and play it in Spotify on every device you have.">
+<meta property="og:image" content="https://oscjoh104.github.io/songdrop/icon.png">
+<meta name="theme-color" content="#dfe7f8">
+<link rel="icon" href="icon.png">
+<link rel="preload" href="fonts/schibsted-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>Put your own songs in Spotify on every device</h1>
+  <p class="lead">Songdrop takes the demo, remix or recording that isn’t on Spotify and puts it in Local Files on all your devices. You add it once.</p>
+</header>
+
+<main>
+  <form id="picker" class="picker">
+    <fieldset class="devices">
+      <legend>Which devices do you have?</legend>
+      <div class="shelf">
+        <div class="song" aria-hidden="true">demo final v3.mp3</div>
+        <div class="rail" aria-hidden="true"></div>
+        <label class="device">
+          <input type="checkbox" name="device" value="mac" checked>
+          <svg viewBox="0 0 200 128" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><rect class="body" x="24" y="4" width="152" height="104" rx="9"/><rect class="screen" x="33" y="13" width="134" height="86" rx="2"/><path class="body" d="M4 112h192v4a10 10 0 0 1-10 10H14a10 10 0 0 1-10-10z"/><path class="note" d="M108 38v28.5a9 7 0 1 1-6-6.600V38z"/></svg>
+          <span class="name">Mac</span>
+        </label>
+        <label class="device">
+          <input type="checkbox" name="device" value="pc" checked>
+          <svg viewBox="0 0 200 152" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><rect class="body" x="4" y="4" width="138" height="96" rx="6"/><rect class="screen" x="12" y="12" width="122" height="80" rx="1"/><path class="body" d="M62 101h22v28H62zM44 130h58v18H44z"/><rect class="body" x="152" y="28" width="44" height="120" rx="5"/><path class="detail" d="M162 42h24M162 52h24"/><path class="note" d="M80 34v28.500a9 7 0 1 1-6-6.600V34z"/></svg>
+          <span class="name">Windows PC</span>
+        </label>
+        <label class="device">
+          <input type="checkbox" name="device" value="iphone" checked>
+          <svg viewBox="0 0 64 128" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><rect class="body" x="4" y="4" width="56" height="120" rx="12"/><rect class="screen" x="10" y="10" width="44" height="108" rx="7"/><path class="note" d="M38 46v28.500a9 7 0 1 1-6-6.600V46z"/></svg>
+          <span class="name">iPhone</span>
+        </label>
+        <label class="device">
+          <input type="checkbox" name="device" value="ipad" checked>
+          <svg viewBox="0 0 116 152" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><rect class="body" x="4" y="4" width="108" height="144" rx="11"/><rect class="screen" x="13" y="13" width="90" height="126" rx="4"/><path class="note" d="M65 58v28.500a9 7 0 1 1-6-6.600V58z"/></svg>
+          <span class="name">iPad</span>
+        </label>
+      </div>
+    </fieldset>
+
+    <fieldset class="sync" id="sync">
+      <legend>What should your computers sync with?</legend>
+      <div class="options">
+        <label><input type="radio" name="sync" value="icloud" checked><span>iCloud Drive</span></label>
+        <label><input type="radio" name="sync" value="onedrive"><span>OneDrive</span></label>
+        <label><input type="radio" name="sync" value="google"><span>Google Drive</span></label>
+      </div>
+    </fieldset>
+    <p class="via" id="via"></p>
+  </form>
+
+  <div class="guide" id="guide" aria-live="polite">
+    <noscript><p class="plain">This page needs JavaScript to match the steps to your devices. The <a href="https://github.com/oscjoh104/songdrop#set-up">readme</a> has all of them.</p></noscript>
+  </div>
+</main>
+
+<footer>
+  <p>Songdrop is free, and <a href="https://github.com/oscjoh104/songdrop">the code is on GitHub</a>. It doesn’t download music, so use it with files you have the right to use. It isn’t made by or connected to Spotify.</p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
