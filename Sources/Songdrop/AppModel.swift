@@ -200,6 +200,20 @@ final class AppModel: ObservableObject {
         opensAtLogin = SMAppService.mainApp.status == .enabled
     }
 
+    /// The folder Spotify reads, written the way people paste it.
+    var songsPath: String { (library.songsFolder.path as NSString).abbreviatingWithTildeInPath }
+
+    /// Spotify only takes a new folder from its own settings, so this gets everything ready for that.
+    func openSpotifyToAddFolder() -> Bool {
+        guard let spotify = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.spotify.client") else {
+            message = "Spotify isn't installed on this Mac. Get it from spotify.com, then try again."
+            return false
+        }
+        copyToClipboard(songsPath)
+        NSWorkspace.shared.openApplication(at: spotify, configuration: NSWorkspace.OpenConfiguration())
+        return true
+    }
+
     func setEvensOutNewSongs(_ on: Bool) {
         evensOutNewSongs = on
         settings.set(on, forKey: "evensOutNewSongs")

@@ -18,6 +18,15 @@ struct SongdropApp: App {
             }
         }
 
+        Window("Add your songs to Spotify", id: SpotifySteps.windowID) {
+            SpotifySteps().environmentObject(model)
+        }
+        .windowLevel(.floating)
+        .windowResizability(.contentSize)
+        .defaultPosition(.topTrailing)
+        .defaultLaunchBehavior(.suppressed)
+        .restorationBehavior(.disabled)
+
         MenuBarExtra("Songdrop", systemImage: model.state.pending.isEmpty ? "music.note.list" : "music.note") {
             MenuContent().environmentObject(model)
         }

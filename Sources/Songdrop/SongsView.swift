@@ -98,7 +98,7 @@ struct SongsView: View {
             }
             Section(songs.isEmpty ? "" : "Ready to play") {
                 ForEach(songs) { song in
-                    SongRow(song: song)
+                    SongRow(song: song, edit: { editing = EditTarget(id: song.id, isReleased: true) })
                         .contextMenu {
                             Button("Edit details…") { editing = EditTarget(id: song.id, isReleased: true) }
                             Button("Show in Finder") {
@@ -118,6 +118,7 @@ struct SongsView: View {
 private struct SongRow: View {
     @EnvironmentObject var model: AppModel
     let song: Song
+    let edit: () -> Void
     @ViewState private var cover: NSImage?
 
     var body: some View {
@@ -132,6 +133,8 @@ private struct SongRow: View {
             if !song.hasCover { Text("No cover").font(.callout).foregroundStyle(.secondary) }
             Text(Duration.seconds(song.duration).formatted(.time(pattern: .minuteSecond)))
                 .font(.callout.monospacedDigit()).foregroundStyle(.secondary)
+            Button(action: edit) { Label("Edit details", systemImage: "pencil").labelStyle(.iconOnly) }
+                .buttonStyle(.borderless).help("Edit details")
         }
         .padding(.vertical, 3).contentShape(Rectangle())
         .task(id: "\(song.id)\(song.version)") {

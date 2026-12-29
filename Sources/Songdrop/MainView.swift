@@ -1,7 +1,7 @@
 import SongdropCore
 import SwiftUI
 
-enum Page: Hashable { case songs, devices }
+enum Page: Hashable { case songs, setup }
 
 struct MainView: View {
     @EnvironmentObject var model: AppModel
@@ -11,7 +11,7 @@ struct MainView: View {
         NavigationSplitView {
             List(selection: $page) {
                 Label("Songs", systemImage: "music.note").badge(model.state.pending.count).tag(Page.songs)
-                Label("Sync and devices", systemImage: "laptopcomputer.and.iphone").tag(Page.devices)
+                Label("Setup", systemImage: "laptopcomputer.and.iphone").tag(Page.setup)
             }
             .navigationSplitViewColumnWidth(min: 170, ideal: 190)
             .safeAreaInset(edge: .bottom) {
@@ -21,9 +21,9 @@ struct MainView: View {
             }
         } detail: {
             if model.service == nil {
-                WelcomeView(done: { page = .devices })
-            } else if page == .devices {
-                DevicesView()
+                WelcomeView(done: { page = .setup })
+            } else if page == .setup {
+                SetupView()
             } else {
                 SongsView()
             }
@@ -37,6 +37,8 @@ struct MainView: View {
 }
 
 struct WelcomeView: View {
+    @EnvironmentObject var model: AppModel
+    @ViewState private var opensAtLogin = true
     let done: () -> Void
 
     var body: some View {
@@ -45,8 +47,12 @@ struct WelcomeView: View {
                 Text("Choose where your songs sync").font(.title2.bold())
                 Text("Songdrop makes a Songdrop folder there. Songs you put in it on any device are picked up by this Mac and sent to all of them.")
                     .foregroundStyle(.secondary)
-                ServicePicker(onChoose: done).padding(.horizontal, 12)
-                    .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 10))
+                Toggle("Open Songdrop when I log in, so songs from other devices always come through", isOn: $opensAtLogin)
+                ServicePicker(onChoose: {
+                    if opensAtLogin { model.setOpensAtLogin(true) }
+                    done()
+                })
+                .padding(.horizontal, 12).background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 10))
             }
             .frame(maxWidth: 520, alignment: .leading).padding(32)
         }
