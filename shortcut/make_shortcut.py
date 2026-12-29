@@ -1,7 +1,7 @@
 """Builds the Songdrop shortcut for iPhone and iPad.
 
 It copies songs from iCloud Drive/Songdrop/Songs into Spotify's own folder, skipping
-those already there. The folders are picked when the shortcut is added, because only
+those already there. A song with the same name but another size was edited, so it's replaced. The folders are picked when the shortcut is added, because only
 the device itself can give access to them. iPhone and iPad get separate shortcuts, since
 shortcuts sync between devices but each one has its own Spotify folder.
 """
@@ -43,21 +43,32 @@ def text(template, *values):
 
 
 def build():
+    there_size, song_size = new_id(), new_id()
     there, there_loop, there_end, joined, known = (new_id() for _ in range(5))
     songs, songs_loop, name, check, count, notify = (new_id() for _ in range(6))
-    file_name = text(f"|{OBJ}.{OBJ}|", variable("Repeat Item", "Name"), variable("Repeat Item", "File Extension"))
+
+    def size(uid):
+        return action("format.filesize", UUID=uid, WFFileSize=attach(variable("Repeat Item", "File Size")),
+                      WFFileSizeFormat="Bytes", WFFileSizeIncludeUnits=False)
+
+    def name_and_size(uid):
+        return text(f"|{OBJ}.{OBJ}:{OBJ}|", variable("Repeat Item", "Name"), variable("Repeat Item", "File Extension"),
+                    output(uid, "Formatted File Size"))
+
     actions = [
-        action("comment", WFCommentActionText="Songdrop: copies new songs from iCloud Drive into Spotify's folder on this device."),
+        action("comment", WFCommentActionText="Songdrop: copies new and edited songs from iCloud Drive into Spotify's folder on this device."),
         action("file.getfoldercontents", UUID=there),
         action("repeat.each", GroupingIdentifier=there_loop, WFControlFlowMode=0, WFInput=attach(output(there, "Folder Contents"))),
-        action("gettext", WFTextActionText=file_name),
+        size(there_size),
+        action("gettext", WFTextActionText=name_and_size(there_size)),
         action("repeat.each", GroupingIdentifier=there_loop, WFControlFlowMode=2, UUID=there_end),
         action("text.combine", UUID=joined, text=attach(output(there_end, "Repeat Results"))),
         # The label keeps this from being empty when Spotify's folder has no songs yet.
         action("gettext", UUID=known, WFTextActionText=text(f"Already here: {OBJ}", output(joined, "Combined Text"))),
         action("file.getfoldercontents", UUID=songs),
         action("repeat.each", GroupingIdentifier=songs_loop, WFControlFlowMode=0, WFInput=attach(output(songs, "Folder Contents"))),
-        action("gettext", UUID=name, WFTextActionText=file_name),
+        size(song_size),
+        action("gettext", UUID=name, WFTextActionText=name_and_size(song_size)),
         action("conditional", GroupingIdentifier=check, WFControlFlowMode=0, WFCondition=999,
                WFInput={"Type": "Variable", "Variable": attach(output(known, "Text"))},
                WFConditionalActionString=text(OBJ, output(name, "Text"))),
@@ -69,17 +80,17 @@ def build():
                WFInput={"Type": "Variable", "Variable": attach(variable("Added"))}),
         action("count", UUID=count, WFCountType="Items", Input=attach(variable("Added"))),
         action("notification", WFNotificationActionTitle="Songdrop", WFNotificationActionSound=False,
-               WFNotificationActionBody=text(f"New songs in Spotify: {OBJ}", output(count, "Count"))),
+               WFNotificationActionBody=text(f"Songs copied to Spotify: {OBJ}", output(count, "Count"))),
         action("conditional", GroupingIdentifier=notify, WFControlFlowMode=2),
     ]
     questions = [
         (1, "Choose the Spotify folder in On My iPhone or On My iPad."),
-        (7, "Choose Songdrop, then Songs, in iCloud Drive."),
-        (11, "Change this from Shortcuts to the Spotify folder. New songs are saved there."),
+        (8, "Choose Songdrop, then Songs, in iCloud Drive."),
+        (13, "Change this from Shortcuts to the Spotify folder. New songs are saved there."),
     ]
     assert actions[1]["WFWorkflowActionIdentifier"].endswith("getfoldercontents")
-    assert actions[7]["WFWorkflowActionIdentifier"].endswith("getfoldercontents")
-    assert actions[11]["WFWorkflowActionIdentifier"].endswith("documentpicker.save")
+    assert actions[8]["WFWorkflowActionIdentifier"].endswith("getfoldercontents")
+    assert actions[13]["WFWorkflowActionIdentifier"].endswith("documentpicker.save")
     return {
         "WFWorkflowActions": actions,
         "WFWorkflowClientVersion": "2607.0.5",
